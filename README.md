@@ -2,6 +2,8 @@
 
 **Offline A/B testing for recommenders**
 
+**Live app:** https://retrospect-kw14.onrender.com
+
 A shop has a new recommendation system and wants to know if it will get more clicks. The usual answer is an A/B test: show it to half the users for a few weeks. That is slow, and if the new system is bad, real customers see bad recommendations.
 
 Retrospect answers the question from old logs instead. It asks: *if the new system had been in charge last week, how many clicks would it have got?* This is called off-policy evaluation. The catch is that old logs only show clicks on what the old system chose, so the estimate needs careful statistical corrections.
@@ -113,7 +115,9 @@ Greedy systems always pick the model's favourite, so only the rows where Random 
 - **A/B test:** honest intervals, plus a peeking bench that runs 400 simulated A/A tests in the browser.
 - **Who it helps**, **New system** (the release verdicts) and **The data** (the encoding bug).
 
-Pages can be linked directly, for example `?page=replay`. The app runs from one 70 kB JSON file. Live link: not deployed yet.
+Pages can be linked directly, for example `?page=replay`. The app runs from one 70 kB JSON file.
+
+**Live app: [https://retrospect-kw14.onrender.com](https://retrospect-kw14.onrender.com)** (free hosting sleeps when idle, so the first visit can take about a minute).
 
 ![The replay tape: the estimate from Random's logs, hour by hour, against BTS's real click rate](docs/app-replay.jpg)
 
