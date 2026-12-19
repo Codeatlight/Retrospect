@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.streamlit/secrets.toml
+
+# Data and models stay out of git; the README says how to get them
+data/raw/*
+data/processed/*
+models/*.pkl
+models/*.pt
+models/*.txt
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Design tool scratch (previews, screenshots)
+.taste-skill/
+.hallmark/

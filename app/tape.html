@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Replay tape</title>
+<meta name="description" content="Scrub through a week of logs and watch the replayed estimate meet the real click rate.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap">
+<style>
+/* Hallmark v2.0.0 · shape: app screen · theme: night boutique (custom, by request) · signature: the replay tape */
+/* critique: tape red on the running estimate only; truth in ink; the unplayed part in grey; figures in mono as the tape's on-screen display */
+:root {
+  --paper: #131016; --cotton: #1c1820; --raised: #26212b; --rule: #342e3a; --control: #4d4556;
+  --ink: #f1eef3; --muted: #b3aab8; --quiet: #7f7689;
+  --signal: #ff5a52; --signal-tint: #4a2127; --positive: #5fd38d; --negative: #ff6b6b;
+  --focus: #f2b544; --display: "Instrument Serif", Georgia, serif;
+  --font: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --fig: "Geist Mono", ui-monospace, monospace;
+  --r-card: 8px; --r-control: 6px; --gap: 12px; --pad: 20px;
+  --dur-micro: 120ms; --dur-short: 200ms;
+  --edge: 1px solid var(--rule);
+  
+}
+* {box-sizing: border-box}
+html, body {overflow-x: clip}
+body {margin: 0; padding: 2px; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font)}
+button, input {font: inherit; color: inherit}
+:focus-visible {outline: 2px solid var(--focus); outline-offset: 2px; transition: none}
+.fig {font-family: var(--fig); font-variant-numeric: tabular-nums}
+.bar {display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-bottom: 16px}
+.ctl label, .ctl .lbl {display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px}
+.groove {display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 4px; border-radius: 10px; background: var(--raised);
+  border: var(--edge)}
+.groove button {border: 1px solid transparent; background: transparent; padding: 8px 12px; border-radius: 7px; min-height: 34px; cursor: pointer;
+  color: var(--muted); font-weight: 500; white-space: nowrap; transition: background-color var(--dur-micro), color var(--dur-micro)}
+.groove button:hover {color: var(--ink)}
+.groove button[aria-pressed="true"] {background: var(--cotton); color: var(--ink); border-color: var(--control)}
+.sheet {background: var(--cotton); border-radius: var(--r-card); border: var(--edge); padding: var(--pad)}
+.grid {display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: var(--gap); align-items: start}
+.readout {display: flex; flex-direction: column; gap: 16px}
+.big {font-size: 30px; line-height: 1.1; font-weight: 500; letter-spacing: -0.01em}
+.k {font-size: 13px; color: var(--muted)}
+.row {display: flex; justify-content: space-between; align-items: baseline; gap: 8px}
+.err {font-size: 15px}
+.stamp {align-self: start; margin-top: 4px; font-family: var(--display); font-weight: 400; font-size: 30px; color: var(--signal); transform: rotate(-6deg);
+  padding: 2px 12px; border: 2.5px solid var(--signal); border-radius: 6px; filter: url(#press); opacity: 0; transition: opacity var(--dur-short)}
+.stamp.on {opacity: 1}
+.note {font-size: 13px; color: var(--muted); margin: 0}
+svg text {font-family: var(--font); font-size: 12px; fill: var(--muted)}
+svg .figtext {font-family: var(--fig)}
+.tape {margin-top: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center}
+.play {min-height: 40px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 8px; cursor: pointer; font-weight: 500;
+  background: var(--ink); color: var(--cotton);  transition: transform var(--dur-micro)}
+.play:hover {transform: translateY(-1px)} .play:active {transform: translateY(1px)}
+input[type=range] {width: 100%; accent-color: var(--ink); height: 32px; cursor: ew-resize}
+.legend {display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin: 8px 0 0}
+.legend i {display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 8px; border-radius: 2px}
+@media (max-width: 760px) {.grid {grid-template-columns: minmax(0, 1fr)} .big {font-size: 24px}}
+button:disabled {opacity: 0.5; cursor: not-allowed}
+@media (prefers-reduced-motion: reduce) {* {transition: none !important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="press"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.35"/><feComposite in="SourceGraphic" operator="in"/></filter>
+</svg>
+
+<div class="bar" role="group" aria-label="What to replay">
+  <div class="ctl"><span class="lbl" id="l-camp">Campaign</span><div class="groove" data-key="campaign" aria-labelledby="l-camp"></div></div>
+  <div class="ctl"><span class="lbl" id="l-per">Days</span><div class="groove" data-key="period" aria-labelledby="l-per"></div></div>
+  <div class="ctl"><span class="lbl" id="l-est">Estimator</span><div class="groove" data-key="est" aria-labelledby="l-est"></div></div>
+</div>
+
+<div class="grid">
+  <div class="sheet">
+    <svg id="chart" viewBox="0 0 760 300" width="100%" role="img" aria-label="Running estimate of BTS’s click rate against its real click rate, hour by hour"></svg>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--signal)"></i>Replayed estimate, from Random’s logs</span>
+      <span><i style="background:var(--ink)"></i>BTS’s real click rate</span>
+      <span><i style="background:var(--quiet)"></i>Not replayed yet</span>
+    </div>
+    <div class="tape">
+      <button class="play" id="play" type="button">Play</button>
+      <input id="scrub" type="range" min="0" value="0" step="1" aria-label="Hours replayed">
+    </div>
+  </div>
+  <div class="sheet readout" aria-live="polite">
+    <div><div class="k" id="when">Replayed through</div></div>
+    <div><div class="k">Estimated from Random’s logs</div><div class="big fig" id="est">…</div><div class="k fig" id="ci"></div></div>
+    <div><div class="k">BTS’s real click rate, same hours</div><div class="big fig" id="truth">…</div></div>
+    <div class="row"><span class="k">Off by</span><span class="err fig" id="err">…</span></div>
+    <div class="row"><span class="k">Naive guess (Random’s own rate)</span><span class="err fig" id="naive">…</span></div>
+    <div class="stamp" id="stamp">Matched</div>
+    <p class="note" id="explain"></p>
+  </div>
+</div>
+
+<script>
+const DATA = __DATA__;
+const NAMES = {all: "All", men: "Men's", women: "Women's"};
+const PERIODS = {dev: "1 to 4", final: "5 to 7, scored once"};
+const ESTS = {
+  dr: ["Doubly robust", "Click-model guess, corrected by the weighted clicks it got wrong."],
+  snips: ["SNIPS", "Weighted clicks divided by the total weight: steadier than IPS."],
+  ips: ["IPS", "Each logged click counts as often as BTS would have shown that item, relative to Random."],
+  sw: ["Switch-DR", "Doubly robust, but rows with huge weights trust the click model alone."],
+  dm: ["Click model only", "Trusts the click model completely. Its interval ignores the model’s own error, so it looks surer than it is."],
+};
+const state = {campaign: "all", period: "dev", est: "dr", h: 0, playing: false};
+const periods = Object.keys(DATA.replay).filter(p => Object.keys(DATA.replay[p]).length);
+
+function groove(key, options) {
+  const el = document.querySelector(`.groove[data-key="${key}"]`);
+  el.innerHTML = "";
+  for (const [val, label] of options) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(state[key] === val));
+    b.addEventListener("click", () => { state[key] = val; stop(); if (key !== "est") state.h = 0; render(true); });
+    el.appendChild(b);
+  }
+}
+
+function cum(arr) { let s = 0; return arr.map(v => (s += v)); }
+function series(d) {
+  const c = k => cum(d[k]);
+  const n = c("n"), r = c("r"), w = c("w"), wr = c("wr"), dm = c("dm"), dr = c("dr"), sw = c("sw");
+  const bc = c("bts_clicks"), bn = c("bts_n");
+  const num = {ips: wr, snips: wr, dr: dr, sw: sw, dm: dm}, den = {ips: n, snips: w, dr: n, sw: n, dm: n};
+  const perNum = {ips: d.wr, snips: d.wr, dr: d.dr, sw: d.sw, dm: d.dm}, perDen = {ips: d.n, snips: d.w, dr: d.n, sw: d.n, dm: d.n};
+  return {n, r, bc, bn, num, den, perNum, perDen, H: d.n.length};
+}
+// Interval for a ratio of hourly sums: the spread of each hour's contribution (hours as clusters)
+function ratioCI(a, b, upto) {
+  let A = 0, B = 0; for (let i = 0; i <= upto; i++) { A += a[i]; B += b[i]; }
+  const R = A / B; let v = 0; const H = upto + 1;
+  for (let i = 0; i <= upto; i++) { const e = a[i] - R * b[i]; v += e * e; }
+  const se = H > 1 ? Math.sqrt(H / (H - 1) * v) / B : NaN;
+  return [R, R - 1.96 * se, R + 1.96 * se];
+}
+const pct = v => (v * 100).toFixed(3) + "%";
+
+function render(rebuild) {
+  groove("campaign", DATA.campaigns.map(c => [c, NAMES[c]]));
+  groove("period", periods.map(p => [p, p === "dev" ? "1 to 4" : "5 to 7"]));
+  groove("est", Object.entries(ESTS).map(([k, v]) => [k, v[0]]));
+  const d = DATA.replay[state.period][state.campaign];
+  const s = series(d);
+  const scrub = document.getElementById("scrub");
+  scrub.max = s.H - 1; scrub.value = state.h;
+  draw(d, s);
+  readout(d, s);
+}
+
+function draw(d, s) {
+  const W = 760, Ht = 300, L = 58, R = 12, T = 14, B = 34;
+  const est = s.num[state.est].map((v, i) => v / s.den[state.est][i]);
+  const truth = s.bc.map((v, i) => v / s.bn[i]);
+  const naive = s.r.map((v, i) => v / s.n[i]);
+  const from = Math.min(5, s.H - 1);  // the first hours are too thin to plot
+  const vals = [...est.slice(from), ...truth.slice(from), ...naive.slice(from)];
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const padv = (hi - lo) * 0.12; lo = Math.max(0, lo - padv); hi = hi + padv;
+  const x = i => L + (W - L - R) * i / (s.H - 1);
+  const y = v => T + (Ht - T - B) * (1 - (v - lo) / (hi - lo));
+  const path = (arr, a, b) => arr.slice(a, b + 1).map((v, j) => `${j ? "L" : "M"}${x(a + j).toFixed(1)},${y(Math.min(hi, Math.max(lo, v))).toFixed(1)}`).join("");
+  let g = "";
+  // y grid with real scale
+  const ticks = 4;
+  for (let t = 0; t <= ticks; t++) {
+    const v = lo + (hi - lo) * t / ticks;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>`;
+    g += `<text class="figtext" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${(v * 100).toFixed(2)}%</text>`;
+  }
+  // day ticks
+  d.hour.forEach((h, i) => {
+    if (h.endsWith("T00") || h.endsWith(" 00")) {
+      g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${Ht - B}" stroke="var(--rule)"/>`;
+      const day = h.slice(5, 10).split("-");
+      g += `<text x="${x(i) + 4}" y="${Ht - 12}">${Number(day[1])} Nov</text>`;
+    }
+  });
+  const h = Math.max(state.h, from);
+  // interval band up to the playhead
+  const band = [];
+  for (let i = from; i <= h; i++) band.push(ratioCI(s.perNum[state.est], s.perDen[state.est], i));
+  if (band.length > 1) {
+    const top = band.map((b, j) => `${j ? "L" : "M"}${x(from + j).toFixed(1)},${y(Math.min(hi, b[2])).toFixed(1)}`).join("");
+    const bot = band.map((b, j) => `L${x(from + j).toFixed(1)},${y(Math.max(lo, b[1])).toFixed(1)}`).reverse().join("");
+    g += `<path d="${top}${bot}Z" fill="var(--signal-tint)" opacity="0.8"/>`;
+  }
+  g += `<path d="${path(naive, from, s.H - 1)}" fill="none" stroke="var(--quiet)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  g += `<path d="${path(truth, from, s.H - 1)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  if (h < s.H - 1) g += `<path d="${path(est, h, s.H - 1)}" fill="none" stroke="var(--quiet)" stroke-width="2" opacity="0.6"/>`;
+  g += `<path d="${path(est, from, h)}" fill="none" stroke="var(--signal)" stroke-width="2.5"/>`;
+  g += `<line x1="${x(h)}" x2="${x(h)}" y1="${T}" y2="${Ht - B}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g += `<circle cx="${x(h)}" cy="${y(Math.min(hi, Math.max(lo, est[h])))}" r="5" fill="var(--signal)" stroke="var(--cotton)" stroke-width="2"/>`;
+  g += `<text x="${W - R}" y="${y(naive[s.H - 1]) - 8}" text-anchor="end">naive guess</text>`;
+  document.getElementById("chart").innerHTML = g;
+}
+
+function readout(d, s) {
+  const h = state.h;
+  const [e, elo, ehi] = ratioCI(s.perNum[state.est], s.perDen[state.est], h);
+  const truth = s.bc[h] / s.bn[h];
+  const naive = s.r[h] / s.n[h];
+  const err = (e - truth) / truth;
+  const when = d.hour[h].replace("T", " ");
+  document.getElementById("when").textContent = `Replayed through ${Number(when.slice(8, 10))} Nov, ${when.slice(11, 13)}:59 UTC (${h + 1} of ${s.H} hours, days ${PERIODS[state.period]})`;
+  document.getElementById("est").textContent = pct(e);
+  document.getElementById("ci").textContent = isFinite(elo) ? `95% range ${pct(elo)} to ${pct(ehi)}` : "";
+  document.getElementById("truth").textContent = pct(truth);
+  const eEl = document.getElementById("err");
+  eEl.textContent = (err >= 0 ? "+" : "") + (err * 100).toFixed(1) + "%";
+  document.getElementById("naive").textContent = pct(naive) + ` (${(((naive - truth) / truth) * 100).toFixed(0)}%)`;
+  const matched = h >= 23 && Math.abs(err) < 0.05 && elo <= truth && truth <= ehi;
+  document.getElementById("stamp").classList.toggle("on", matched);
+  document.getElementById("explain").textContent = ESTS[state.est][1];
+}
+
+let timer = null;
+function stop() { state.playing = false; clearInterval(timer); document.getElementById("play").textContent = "Play"; }
+document.getElementById("play").addEventListener("click", () => {
+  if (state.playing) return stop();
+  const d = DATA.replay[state.period][state.campaign];
+  if (state.h >= d.n.length - 1) state.h = 0;
+  state.playing = true; document.getElementById("play").textContent = "Pause";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { state.h = d.n.length - 1; stop(); return render(); }
+  timer = setInterval(() => {
+    state.h = Math.min(state.h + 1, d.n.length - 1);
+    render();
+    if (state.h >= d.n.length - 1) stop();
+  }, 45);
+});
+document.getElementById("scrub").addEventListener("input", e => { stop(); state.h = Number(e.target.value); render(); });
+state.h = DATA.replay.dev.all.n.length - 1;  // open on the finished replay; Play rewinds it
+render();
+</script>
+</body>
+</html>

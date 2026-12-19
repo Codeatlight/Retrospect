@@ -1,0 +1,5 @@
+{
+  "all": "Neural net, softmax T=0.2",
+  "men": "Neural net, softmax T=0.05",
+  "women": "LightGBM, softmax T=0.2"
+}

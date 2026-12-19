@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a salesperson</title>
+<meta name="description" content="Choose how often your recommender shows each item and see its click rate replayed from Random’s logs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap">
+<style>
+/* Hallmark v2.0.0 · shape: app screen · theme: night boutique (custom, by request) · signature: the shop rail you restock, replayed from Random’s logs */
+/* critique: one red for your system's replayed estimate; truth in ink; figures in mono as the tape's on-screen display; the rail is the whole interface */
+:root {
+  --paper: #131016; --cotton: #1c1820; --raised: #26212b; --rule: #342e3a; --control: #4d4556;
+  --ink: #f1eef3; --muted: #b3aab8; --quiet: #7f7689;
+  --signal: #ff5a52; --signal-tint: #3b1d22; --picked: #5a2129; --amber: #f2b544; --focus: #f2b544;
+  --font: "Geist", ui-sans-serif, system-ui, sans-serif; --display: "Instrument Serif", Georgia, serif;
+  --fig: "Geist Mono", ui-monospace, monospace;
+  --edge: 1px solid var(--rule); --dur-micro: 120ms; --dur-short: 220ms;
+}
+* {box-sizing: border-box}
+html, body {overflow-x: clip}
+body {margin: 0; padding: 2px; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font)}
+button, input {font: inherit; color: inherit}
+:focus-visible {outline: 2px solid var(--focus); outline-offset: 2px}
+.fig {font-family: var(--fig); font-variant-numeric: tabular-nums}
+.bar {display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-bottom: 16px}
+.lbl {display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px}
+.groove {display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 4px; border-radius: 10px; background: var(--raised); border: var(--edge)}
+.groove button {border: 1px solid transparent; background: transparent; padding: 8px 12px; border-radius: 7px; min-height: 36px; cursor: pointer;
+  color: var(--muted); font-weight: 500; white-space: nowrap; transition: background-color var(--dur-micro), color var(--dur-micro)}
+.groove button:hover {color: var(--ink)}
+.groove button[aria-pressed="true"] {background: var(--cotton); color: var(--ink); border-color: var(--control)}
+.strength {display: flex; align-items: center; gap: 12px; min-height: 44px}
+input[type=range] {width: 160px; accent-color: var(--signal); cursor: ew-resize}
+input[type=range]:disabled {opacity: 0.4; cursor: not-allowed}
+.grid {display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start}
+.sheet {background: var(--cotton); border-radius: 8px; border: var(--edge); padding: 20px}
+.rail {position: relative; padding-top: 20px}
+.rail::before {content: ""; position: absolute; top: 4px; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--control)}
+.items {display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px}
+.item {position: relative; height: 92px; border-radius: 6px; border: 1px solid var(--rule); background: var(--raised); cursor: pointer;
+  overflow: hidden; padding: 8px; text-align: left; display: flex; flex-direction: column; justify-content: space-between;
+  transform-origin: top center; transition: transform var(--dur-short), border-color var(--dur-micro)}
+.item::before {content: ""; position: absolute; top: -9px; left: 50%; width: 2px; height: 10px; margin-left: -1px; background: var(--control)}
+.item:hover {transform: rotate(-2deg) translateY(2px); border-color: var(--control)}
+.item[aria-pressed="true"] {border-color: var(--signal)}
+.item .fill {position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: var(--signal-tint); transform-origin: bottom; transition: transform var(--dur-short)}
+.item[aria-pressed="true"] .fill {background: var(--picked)}
+.item:active {transform: translateY(3px)}
+.groove button:active {transform: translateY(1px)}
+.item span {position: relative; font-size: 12px; color: var(--muted)}
+.item b {position: relative; font-family: var(--fig); font-weight: 500; font-size: 12.5px; color: var(--ink)}
+.item i {position: relative; font-style: normal; font-family: var(--fig); font-size: 11.5px; color: var(--signal)}
+.readout {display: flex; flex-direction: column; gap: 16px}
+.k {font-size: 13px; color: var(--muted)}
+.big {font-family: var(--fig); font-size: 34px; line-height: 1.1; color: var(--signal)}
+.mid {font-family: var(--fig); font-size: 20px; line-height: 1.2}
+.row {display: flex; justify-content: space-between; align-items: baseline; gap: 8px}
+.osd {display: flex; align-items: center; gap: 8px; font-family: var(--fig); font-size: 13px; color: var(--amber)}
+.osd::before {content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--signal); animation: blink 1.2s steps(2, start) infinite}
+@keyframes blink {to {visibility: hidden}}
+.stamp {align-self: start; font-family: var(--display); font-size: 28px; color: var(--signal); transform: rotate(-6deg);
+  padding: 0 12px; border: 2px solid var(--signal); border-radius: 6px; opacity: 0; transition: opacity var(--dur-short)}
+.stamp.on {opacity: 1}
+.note {font-size: 13px; color: var(--muted); margin: 0}
+.why {font-size: 13px; color: var(--muted); margin: 12px 0 0; min-height: 40px}
+.why b {color: var(--ink); font-weight: 500}
+.legend {display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin: 0 0 12px}
+.legend i {display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 8px}
+button:disabled {opacity: 0.5; cursor: not-allowed}
+@media (max-width: 760px) {.grid {grid-template-columns: minmax(0, 1fr)} .big {font-size: 28px}}
+@media (prefers-reduced-motion: reduce) {* {transition: none !important; animation: none !important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div><span class="lbl" id="l-camp">Campaign</span><div class="groove" id="camp" aria-labelledby="l-camp"></div></div>
+  <div><span class="lbl" id="l-mode">Your salesperson</span><div class="groove" id="mode" aria-labelledby="l-mode"></div></div>
+  <div><label class="lbl" for="strength">How hard it pushes the items you pick</label>
+    <div class="strength"><input id="strength" type="range" min="2" max="30" value="10" step="1"><span class="fig" id="strength-v">10x</span></div></div>
+</div>
+<div class="grid">
+  <div class="sheet">
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--signal-tint)"></i>Share of your shelf time</span><span><i style="background:var(--signal)"></i>Click rate in Random’s logs</span></div>
+    <div class="rail"><div class="items" id="items" role="group" aria-label="Items on the rail, best clicked first. Press one to push it."></div></div>
+    <p class="why" id="why"></p>
+  </div>
+  <div class="sheet readout" aria-live="polite">
+    <div class="osd" id="osd">Replaying 24 to 30 Nov</div>
+    <div><div class="k">Your salesperson, replayed from Random’s logs</div><div class="big" id="est">…</div><div class="k fig" id="ci"></div></div>
+    <div class="row"><span class="k">Random’s own click rate</span><span class="mid fig" id="rnd">…</span></div>
+    <div class="row"><span class="k">BTS, as it really ran</span><span class="mid fig" id="truth">…</span></div>
+    <div class="stamp" id="stamp">Matched</div>
+    <p class="note" id="note"></p>
+  </div>
+</div>
+<script>
+const SHOP = __DATA__;
+const NAMES = {all: "All", men: "Men's", women: "Women's"};
+const MODES = [["random", "Picks at random"], ["bts", "Copies BTS"], ["custom", "Your picks"]];
+const state = {campaign: "all", mode: "random", strength: 10, picked: {all: new Set(), men: new Set(), women: new Set()}};
+const pct = (v, d = 2) => (v * 100).toFixed(d) + "%";
+
+function grooves() {
+  for (const [id, key, opts] of [["camp", "campaign", Object.keys(SHOP).map(c => [c, NAMES[c]])], ["mode", "mode", MODES]]) {
+    const el = document.getElementById(id); el.innerHTML = "";
+    for (const [v, label] of opts) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+      b.setAttribute("aria-pressed", String(state[key] === v));
+      b.onclick = () => { state[key] = v; render(); };
+      el.appendChild(b);
+    }
+  }
+}
+
+function weights(d) {
+  const N = d.item.length;
+  if (state.mode === "bts") return d.bts_shown.slice();
+  if (state.mode === "random") return Array(N).fill(1);
+  const p = state.picked[state.campaign];
+  return d.item.map(id => p.has(id) ? state.strength : 1);
+}
+
+function render() {
+  grooves();
+  const d = SHOP[state.campaign];
+  const N = d.item.length;
+  const w = weights(d), W = w.reduce((a, b) => a + b, 0);
+  const share = w.map(x => x / W);
+  const ctr = d.clicks.map((k, i) => k / d.n[i]);
+  // The replay, in its simplest form: shelf share times click rate, summed over items
+  let est = 0, v = 0;
+  for (let i = 0; i < N; i++) { est += share[i] * ctr[i]; v += share[i] * share[i] * ctr[i] * (1 - ctr[i]) / d.n[i]; }
+  const se = Math.sqrt(v);
+  const clicks = d.clicks.reduce((a, b) => a + b, 0), shown = d.n.reduce((a, b) => a + b, 0);
+  document.getElementById("est").textContent = pct(est, 3);
+  document.getElementById("ci").textContent = `95% range ${pct(Math.max(0, est - 1.96 * se), 3)} to ${pct(est + 1.96 * se, 3)}`;
+  document.getElementById("rnd").textContent = pct(clicks / shown, 3);
+  document.getElementById("truth").textContent = pct(d.bts_truth, 3);
+  const off = (est - d.bts_truth) / d.bts_truth;
+  document.getElementById("stamp").classList.toggle("on", state.mode === "bts" && Math.abs(off) < 0.05);
+  document.getElementById("note").textContent =
+    state.mode === "bts" ? `Copying BTS’s habits, the replay lands ${Math.abs(off * 100).toFixed(1)}% ${off >= 0 ? "above" : "below"} what BTS really got, using only Random’s logs.`
+    : state.mode === "random" ? "Showing everything equally just gives back Random’s own rate. Copy BTS, or push your own picks."
+    : state.picked[state.campaign].size ? "Push a few items hard and the range widens: fewer of Random’s rows look like your salesperson's choices."
+    : "Press items on the rail to push them.";
+  const str = document.getElementById("strength");
+  str.disabled = state.mode !== "custom";
+  document.getElementById("strength-v").textContent = state.strength + "x";
+
+  // The rail: best-clicked items first
+  const order = [...Array(N).keys()].sort((a, b) => ctr[b] - ctr[a]);
+  const maxShare = Math.max(...share);
+  const el = document.getElementById("items"); el.innerHTML = "";
+  for (const i of order) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "item";
+    const on = state.mode === "custom" && state.picked[state.campaign].has(d.item[i]);
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", `Item ${d.item[i]}: ${pct(ctr[i])} click rate, ${pct(share[i], 1)} of the shelf`);
+    b.innerHTML = `<div class="fill" style="transform:scaleY(${(share[i] / maxShare).toFixed(3)})"></div>` +
+      `<span>Item ${d.item[i]}</span><i>${pct(ctr[i])}</i><b>${pct(share[i], 1)}</b>`;
+    b.onclick = () => {
+      if (state.mode !== "custom") state.mode = "custom";
+      const p = state.picked[state.campaign];
+      p.has(d.item[i]) ? p.delete(d.item[i]) : p.add(d.item[i]);
+      render();
+      document.querySelectorAll(".item")[order.indexOf(i)].focus();
+    };
+    el.appendChild(b);
+  }
+  const top = order.slice().sort((a, b) => share[b] * ctr[b] - share[a] * ctr[a]).slice(0, 2);
+  document.getElementById("why").innerHTML = "Biggest contributions: " + top.map(i =>
+    `<b>Item ${d.item[i]}</b> on ${pct(share[i], 1)} of the shelf × ${pct(ctr[i])} clicks`).join(", ") + ".";
+}
+document.getElementById("strength").addEventListener("input", e => { state.strength = Number(e.target.value); render(); });
+render();
+</script>
+</body>
+</html>
