@@ -8,7 +8,7 @@ Retrospect answers the question from old logs instead. It asks: *if the new syst
 
 This dataset makes the answer checkable. The shop really ran two systems side by side, so every replayed estimate can be compared with what actually happened. Most projects never get to check.
 
-![Retrospect's home page: the replay errors on a tape monitor, and a rail of the shop's items to build your own salesperson](docs/app-home.jpg)
+![Retrospect's home page: the replay errors on a tape monitor, and what Retrospect does in plain words](docs/app-home.jpg)
 
 ## Results at a glance
 
@@ -93,7 +93,7 @@ The release rule, fixed before the final test: enough usable rows (effective sam
 | Men's | Neural net, softmax T=0.05 | +25.4% | −10.7% to +64.9% | not yet: run a small live test |
 | Women's | LightGBM, softmax T=0.2 | −8.0% | −31.8% to +24.4% | not yet: run a small live test |
 
-Greedy systems always pick the model's favourite, so only about 1 row in 80 can judge them; softer systems keep more rows usable at the cost of a smaller lift.
+Greedy systems always pick the model's favourite, so only the rows where Random happened to show the same item can judge them (1 in 80 in the All campaign, 1 in 34 for Men's, 1 in 46 for Women's); softer systems keep more rows usable at the cost of a smaller lift.
 
 **5. Who it helps** ([report](reports/segments.md)). Users are grouped by their four profile fields and click history (weighted k-means, k chosen by silhouette; the grouping is loose at 0.11). Assignment was random, so each group's lift is causal. The difference between groups is far beyond chance (p = 6.6e-27).
 
@@ -116,6 +116,12 @@ Greedy systems always pick the model's favourite, so only about 1 row in 80 can 
 Pages can be linked directly, for example `?page=replay`. The app runs from one 70 kB JSON file. Live link: not deployed yet.
 
 ![The replay tape: the estimate from Random's logs, hour by hour, against BTS's real click rate](docs/app-replay.jpg)
+
+![Try it: build your own salesperson from the shop's 80 items and replay its click rate](docs/app-try.jpg)
+
+![The A/B test page: honest intervals, and the peeking bench](docs/app-ab.jpg)
+
+![The release verdicts for the new systems](docs/app-system.jpg)
 
 **7. Engineering.** 17 tests (estimators on known answers, the app's data file, and every app page rendered headless) run in GitHub Actions on every push. A Dockerfile and a Render config ship the app alone.
 
